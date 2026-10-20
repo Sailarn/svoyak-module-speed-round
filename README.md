@@ -16,7 +16,8 @@ nothing. Right answers × the cell's price.
 
 - **Content:** `questions` — a list of `{ text, answer }`. `module.json`'s `example` has ten.
 - **Settings:** `seconds` — the time for the whole set (60 by default); `who` — `picker`, or
-  `picker-hands` to let the picker give it to someone else.
+  `picker-hands` to let the picker give it to someone else; `music` — one of the pack's audio
+  files, looped from the timer's start to the set's end (none by default).
 
 ## Testing
 

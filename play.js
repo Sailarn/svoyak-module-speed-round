@@ -103,6 +103,7 @@ svoyak.ready().then((game) => {
 
   function end() {
     game.timer.stop('set');
+    game.media.stop();
     state = { ...state, stage: 'done' };
     commit();
     const right = rightCount();
@@ -130,6 +131,8 @@ svoyak.ready().then((game) => {
       if (state.stage !== 'intro') return;
       state = { ...state, stage: 'playing' };
       game.timer.start('set', settings.seconds * 1000);
+      // The pack author's music, if any, under the whole set.
+      if (settings.music) game.media.playFile(settings.music, { loop: true });
       commit();
     },
     right: () => state.stage === 'playing' && next('right'),
