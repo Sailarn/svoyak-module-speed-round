@@ -7,20 +7,30 @@
     "ru": "Самый Умный",
     "en": "The Smartest"
   },
+  "description": {
+    "uk": "Один гравець відповідає на набір питань наввипередки з одним таймером. Ведучий позначає кожну відповідь; пас нічого не коштує. Очки — правильні відповіді × ціна клітинки.",
+    "ru": "Один игрок отвечает на набор вопросов наперегонки с одним таймером. Ведущий отмечает каждый ответ; пас ничего не стоит. Очки — правильные ответы × цена клетки.",
+    "en": "One player answers a set of questions against one timer. The host marks each answer; a pass costs nothing. Points: right answers × the cell's price."
+  },
   "players": {
     "min": 1,
     "max": 1
   },
   "content": {
     "type": "object",
-    "required": ["questions"],
+    "required": [
+      "questions"
+    ],
     "properties": {
       "questions": {
         "type": "array",
         "minItems": 1,
         "items": {
           "type": "object",
-          "required": ["text", "answer"],
+          "required": [
+            "text",
+            "answer"
+          ],
           "properties": {
             "text": {
               "type": "string",
@@ -31,7 +41,9 @@
               "title": "Відповідь"
             }
           }
-        }
+        },
+        "title": "Питання",
+        "description": "Питання набору по черзі; гравець відповідає на скільки встигне."
       }
     }
   },
@@ -43,13 +55,22 @@
         "title": "Час на весь набір, с",
         "default": 60,
         "minimum": 10,
-        "maximum": 300
+        "maximum": 300,
+        "description": "Один таймер на весь набір питань, без пауз і додаткового часу."
       },
       "who": {
         "type": "string",
         "title": "Хто грає",
-        "enum": ["picker", "picker-hands"],
-        "default": "picker"
+        "enum": [
+          "picker",
+          "picker-hands"
+        ],
+        "default": "picker",
+        "enumNames": [
+          "Той, хто вибрав клітинку",
+          "Той, кому його віддасть вибирач"
+        ],
+        "description": "«Той, хто вибрав клітинку» — грає сам вибирач. «Той, кому його віддасть вибирач» — вибирач спершу обирає, хто з гравців гратиме."
       }
     }
   },
