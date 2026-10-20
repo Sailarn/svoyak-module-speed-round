@@ -8,9 +8,9 @@
     "en": "The Smartest"
   },
   "description": {
-    "uk": "Один гравець відповідає на набір питань наввипередки з одним таймером. Ведучий позначає кожну відповідь; пас нічого не коштує. Очки — правильні відповіді × ціна клітинки.",
-    "ru": "Один игрок отвечает на набор вопросов наперегонки с одним таймером. Ведущий отмечает каждый ответ; пас ничего не стоит. Очки — правильные ответы × цена клетки.",
-    "en": "One player answers a set of questions against one timer. The host marks each answer; a pass costs nothing. Points: right answers × the cell's price."
+    "uk": "Заставка шоу, потім один гравець відповідає на набір питань наввипередки з одним таймером під музику шоу. Ведучий позначає кожну відповідь; пас нічого не коштує. Очки — правильні відповіді × ціна клітинки.",
+    "ru": "Заставка шоу, затем один игрок отвечает на набор вопросов наперегонки с одним таймером под музыку шоу. Ведущий отмечает каждый ответ; пас ничего не стоит. Очки — правильные ответы × цена клетки.",
+    "en": "The show's intro, then one player answers a set of questions against one timer, to the show's music. The host marks each answer; a pass costs nothing. Points: right answers × the cell's price."
   },
   "players": {
     "min": 1,
@@ -71,20 +71,24 @@
           "Той, кому його віддасть вибирач"
         ],
         "description": "«Той, хто вибрав клітинку» — грає сам вибирач. «Той, кому його віддасть вибирач» — вибирач спершу обирає, хто з гравців гратиме."
-      },
-      "music": {
-        "type": "string",
-        "format": "pack-audio",
-        "title": "Музика",
-        "default": "",
-        "description": "Звучить по колу від старту таймера до кінця набору. Вибирається з аудіо цього паку."
       }
     }
   },
   "limits": {
     "maxScore": 60
   },
-  "assets": [],
+  "assets": [
+    {
+      "name": "intro",
+      "file": "assets/intro.mp4",
+      "type": "video"
+    },
+    {
+      "name": "music",
+      "file": "assets/music.mp3",
+      "type": "audio"
+    }
+  ],
   "example": {
     "questions": [
       {

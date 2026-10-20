@@ -1,6 +1,10 @@
-// Самий Умний (docs/14-module-catalogue.md §1): the picker — or whoever the picker hands it to —
-// answers as many of the set's questions as they can before one timer runs out. The host reads
-// each one and marks it; a pass costs nothing. Right answers × the cell's price.
+// Самий Умний (docs/14-module-catalogue.md §1): the show's intro, then the picker — or whoever
+// the picker hands it to — answers as many of the set's questions as they can before one timer
+// runs out, to the show's music. The host reads each one and marks it; a pass costs nothing.
+// Right answers × the cell's price.
+//
+// The stages: the intro clip (the host may skip it), who plays, the start screen with the full
+// time and no question, and — on the host's «Далі» — the set itself, then its list.
 //
 // The module paints the stage only: the question, the set's timer, the list at the end — the
 // same on every screen. The answer field, «Пас», the host's ✓ / ✗ and «Далі», and the answer
@@ -22,14 +26,12 @@ function element(tag, { className, text } = {}, ...children) {
   return node;
 }
 
-/** The time left on the set, drawn from the game's own clock. */
-function timerLine(game) {
+/** The time left on the set, drawn from the game's own clock — the whole of it until the
+ *  set starts. */
+function timerLine(game, fullSeconds) {
   const timer = game.timer.get('set');
-  const seconds = timer ? Math.ceil(timer.remainingMs / 1000) : null;
-  return element('div', {
-    className: 'sv-timer timer',
-    text: seconds === null ? '' : `${seconds}`,
-  });
+  const seconds = timer ? Math.ceil(timer.remainingMs / 1000) : fullSeconds;
+  return element('div', { className: 'sv-timer timer', text: `${seconds}` });
 }
 
 svoyak.ready().then((game) => {
@@ -38,8 +40,9 @@ svoyak.ready().then((game) => {
   const handsOver = settings.who === 'picker-hands';
 
   // The brain's state: where the set stands. Saved with every change, so a reload resumes.
+  const resumed = game.saved !== undefined;
   let state = game.saved ?? {
-    stage: handsOver ? 'choosing' : 'intro',
+    stage: 'video',
     player: handsOver ? null : game.picker,
     index: 0,
     marks: [],
@@ -74,8 +77,9 @@ svoyak.ready().then((game) => {
   /** The game's controls for this moment of the set. */
   function controls() {
     const seat = String(state.player);
+    if (state.stage === 'video') return { host: ['next'] };
     if (state.stage === 'choosing') return { seats: { [game.picker]: ['choose'] } };
-    if (state.stage === 'intro') return { answering: state.player, host: ['next'] };
+    if (state.stage === 'ready') return { answering: state.player, host: ['next'] };
     if (state.stage === 'playing') {
       return {
         answering: state.player,
@@ -120,20 +124,32 @@ svoyak.ready().then((game) => {
     game.finish({ scores, summary: `${nameOf(state.player)}: ${right} / ${questions.length}` });
   }
 
+  /** The intro is over — played out or skipped: who plays, then the start screen. */
+  function afterVideo() {
+    if (state.stage !== 'video') return;
+    game.media.stop();
+    state = { ...state, stage: handsOver ? 'choosing' : 'ready' };
+    commit();
+  }
+
+  function startSet() {
+    state = { ...state, stage: 'playing' };
+    game.timer.start('set', settings.seconds * 1000);
+    game.media.play('music', { loop: true });
+    commit();
+  }
+
   /** What each of the game's controls does, at the stage it is on for. */
   const onControl = {
     choose: (from, value) => {
       if (state.stage !== 'choosing' || from.seat !== game.picker) return;
-      state = { ...state, player: Number(value), stage: 'intro' };
+      state = { ...state, player: Number(value), stage: 'ready' };
       commit();
     },
+    // The host's «Далі»: skips the intro, or starts the set.
     next: () => {
-      if (state.stage !== 'intro') return;
-      state = { ...state, stage: 'playing' };
-      game.timer.start('set', settings.seconds * 1000);
-      // The pack author's music, if any, under the whole set.
-      if (settings.music) game.media.playFile(settings.music, { loop: true });
-      commit();
+      if (state.stage === 'video') afterVideo();
+      else if (state.stage === 'ready') startSet();
     },
     right: () => state.stage === 'playing' && next('right'),
     wrong: () => state.stage === 'playing' && next('wrong'),
@@ -142,26 +158,28 @@ svoyak.ready().then((game) => {
     answer: () => {},
   };
 
+  function drawVideo() {
+    return [element('div', { className: 'title', text: 'Самий Умний' })];
+  }
+
   function drawChoosing(view) {
     return [
       element('div', { className: 'question', text: `${view.pickerName} вибирає, хто гратиме` }),
     ];
   }
 
-  function drawIntro(view) {
+  function drawReady(view) {
     return [
       element('div', { className: 'title', text: 'Самий Умний' }),
+      timerLine(game, settings.seconds),
       element('div', { className: 'question', text: view.playerName }),
-      element('div', {
-        className: 'note',
-        text: `${view.total} питань · ${settings.seconds} с на все`,
-      }),
+      element('div', { className: 'note', text: `${view.total} питань` }),
     ];
   }
 
   function drawPlaying(view) {
     return [
-      timerLine(game),
+      timerLine(game, settings.seconds),
       element('div', { className: 'note', text: `${view.index + 1} / ${view.total}` }),
       element('div', { className: 'question', text: view.text ?? '' }),
     ];
@@ -180,7 +198,13 @@ svoyak.ready().then((game) => {
     ];
   }
 
-  const STAGES = { choosing: drawChoosing, intro: drawIntro, playing: drawPlaying, done: drawDone };
+  const STAGES = {
+    video: drawVideo,
+    choosing: drawChoosing,
+    ready: drawReady,
+    playing: drawPlaying,
+    done: drawDone,
+  };
 
   /** One screen, drawn from its view. */
   function draw(view) {
@@ -196,7 +220,10 @@ svoyak.ready().then((game) => {
     game.onEndRequested(() => {
       if (state.stage !== 'done') end();
     });
+    game.media.onEnd(afterVideo);
     commit();
+    // A brain reloaded mid-intro leaves the clip where it is; only a fresh start plays it.
+    if (!resumed) game.media.play('intro');
   } else {
     game.onView(draw);
   }
@@ -204,6 +231,6 @@ svoyak.ready().then((game) => {
   // Redraws the timer between views, from the game's clock.
   setInterval(() => {
     const line = screen.querySelector('.timer');
-    if (line) line.replaceWith(timerLine(game));
+    if (line) line.replaceWith(timerLine(game, settings.seconds));
   }, 250);
 });
