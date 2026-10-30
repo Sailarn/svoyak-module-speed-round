@@ -1,7 +1,8 @@
 // Самий Умний (docs/14-module-catalogue.md §1): the show's intro, then the picker — or whoever
 // the picker hands it to — answers as many of the set's questions as they can before one timer
 // runs out, to the show's music. The host reads each one and marks it; a pass costs nothing.
-// Right answers × the cell's price.
+// Right answers × the cell's price. A right answer rings the show's own sound over the music; a
+// wrong one or a pass is silent — the game's verdict sounds are off for the set.
 //
 // The stages: the intro clip (the host may skip it), who plays, the start screen with the full
 // time and no question, and — on the host's «Далі» — the set itself, then its list.
@@ -74,8 +75,13 @@ svoyak.ready().then((game) => {
     return { all: shared, host: shared };
   }
 
-  /** The game's controls for this moment of the set. */
+  /** The game's controls for this moment of the set — its verdict sounds always off: the set
+   *  rings its own. */
   function controls() {
+    return { verdictSound: false, ...stageControls() };
+  }
+
+  function stageControls() {
     const seat = String(state.player);
     if (state.stage === 'video') return { host: ['next'] };
     if (state.stage === 'choosing') return { seats: { [game.picker]: ['choose'] } };
@@ -151,7 +157,11 @@ svoyak.ready().then((game) => {
       if (state.stage === 'video') afterVideo();
       else if (state.stage === 'ready') startSet();
     },
-    right: () => state.stage === 'playing' && next('right'),
+    right: () => {
+      if (state.stage !== 'playing') return;
+      game.media.cue?.('right'); // an older game has no cue: the set goes on, silent
+      next('right');
+    },
     wrong: () => state.stage === 'playing' && next('wrong'),
     pass: (from) => state.stage === 'playing' && from.seat === state.player && next('pass'),
     // What the player typed shows in the host's panel by the game itself; the host judges it.

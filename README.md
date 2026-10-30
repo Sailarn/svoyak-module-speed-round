@@ -3,6 +3,8 @@
 The show's intro plays; then the picker — or whoever the picker hands it to — answers as many of
 the set's questions as they can before one timer runs out, to the show's music. The host reads
 each one and marks it right or wrong; a pass costs nothing. Right answers × the cell's price.
+A right answer rings the show's sound (`assets/right.mp3`) over the music; a wrong one or a pass
+is silent — the game's own verdict sounds are off for the set.
 
 ## On screen
 
@@ -18,6 +20,8 @@ each one and marks it right or wrong; a pass costs nothing. Right answers × the
 
 ## Content and settings
 
+- **Sound:** needs a game that knows `game.media.cue` (S.V.O.Y.A.K after v2.0.1); an older one
+  refuses the cue.
 - **Content:** `questions` — a list of `{ text, answer }`. `module.json`'s `example` has ten.
 - **Settings:** `seconds` — the time for the whole set (60 by default); `who` — `picker`, or
   `picker-hands` to let the picker give it to someone else.

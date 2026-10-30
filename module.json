@@ -1,6 +1,6 @@
 {
   "id": "speed-round",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "api": 1,
   "name": {
     "uk": "Самий Умний",
@@ -8,9 +8,9 @@
     "en": "The Smartest"
   },
   "description": {
-    "uk": "Заставка шоу, потім один гравець відповідає на набір питань наввипередки з одним таймером під музику шоу. Ведучий позначає кожну відповідь; пас нічого не коштує. Очки — правильні відповіді × ціна клітинки.",
-    "ru": "Заставка шоу, затем один игрок отвечает на набор вопросов наперегонки с одним таймером под музыку шоу. Ведущий отмечает каждый ответ; пас ничего не стоит. Очки — правильные ответы × цена клетки.",
-    "en": "The show's intro, then one player answers a set of questions against one timer, to the show's music. The host marks each answer; a pass costs nothing. Points: right answers × the cell's price."
+    "uk": "Заставка шоу, потім один гравець відповідає на набір питань наввипередки з одним таймером під музику шоу. Ведучий позначає кожну відповідь: правильна дзвенить звуком шоу, неправильна й пас — тихо й нічого не коштують. Очки — правильні відповіді × ціна клітинки.",
+    "ru": "Заставка шоу, затем один игрок отвечает на набор вопросов наперегонки с одним таймером под музыку шоу. Ведущий отмечает каждый ответ: правильный звенит звуком шоу, неправильный и пас — тихо и ничего не стоят. Очки — правильные ответы × цена клетки.",
+    "en": "The show's intro, then one player answers a set of questions against one timer, to the show's music. The host marks each answer: a right one rings the show's sound, a wrong one or a pass is silent and costs nothing. Points: right answers × the cell's price."
   },
   "players": {
     "min": 1,
@@ -86,6 +86,11 @@
     {
       "name": "music",
       "file": "assets/music.mp3",
+      "type": "audio"
+    },
+    {
+      "name": "right",
+      "file": "assets/right.mp3",
       "type": "audio"
     }
   ],
