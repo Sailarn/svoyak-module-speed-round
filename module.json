@@ -1,6 +1,6 @@
 {
   "id": "speed-round",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "api": 1,
   "name": {
     "uk": "Самий Умний",
@@ -34,16 +34,32 @@
           "properties": {
             "text": {
               "type": "string",
-              "title": "Питання"
+              "title": {
+                "uk": "Питання",
+                "ru": "Вопрос",
+                "en": "Question"
+              }
             },
             "answer": {
               "type": "string",
-              "title": "Відповідь"
+              "title": {
+                "uk": "Відповідь",
+                "ru": "Ответ",
+                "en": "Answer"
+              }
             }
           }
         },
-        "title": "Питання",
-        "description": "Питання набору по черзі; гравець відповідає на скільки встигне."
+        "title": {
+          "uk": "Питання",
+          "ru": "Вопросы",
+          "en": "Questions"
+        },
+        "description": {
+          "uk": "Питання набору по черзі; гравець відповідає на скільки встигне.",
+          "ru": "Вопросы набора по очереди; игрок отвечает на сколько успеет.",
+          "en": "The set's questions in turn; the player answers as many as they can."
+        }
       }
     }
   },
@@ -52,25 +68,19 @@
     "properties": {
       "seconds": {
         "type": "integer",
-        "title": "Час на весь набір, с",
+        "title": {
+          "uk": "Час на весь набір, с",
+          "ru": "Время на весь набор, с",
+          "en": "Time for the whole set, s"
+        },
         "default": 60,
         "minimum": 10,
         "maximum": 300,
-        "description": "Один таймер на весь набір питань, без пауз і додаткового часу."
-      },
-      "who": {
-        "type": "string",
-        "title": "Хто грає",
-        "enum": [
-          "picker",
-          "picker-hands"
-        ],
-        "default": "picker",
-        "enumNames": [
-          "Той, хто вибрав клітинку",
-          "Той, кому його віддасть вибирач"
-        ],
-        "description": "«Той, хто вибрав клітинку» — грає сам вибирач. «Той, кому його віддасть вибирач» — вибирач спершу обирає, хто з гравців гратиме."
+        "description": {
+          "uk": "Один таймер на весь набір питань, без пауз і додаткового часу.",
+          "ru": "Один таймер на весь набор вопросов, без пауз и дополнительного времени.",
+          "en": "One timer for the whole set, with no pauses and no extra time."
+        }
       }
     }
   },

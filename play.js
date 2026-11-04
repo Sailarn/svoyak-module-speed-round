@@ -1,12 +1,12 @@
-// Самий Умний (docs/14-module-catalogue.md §1): the show's intro, then the picker — or whoever
-// the picker hands it to — answers as many of the set's questions as they can before one timer
-// runs out, to the show's music. The host reads each one and marks it; a pass costs nothing.
+// Самий Умний (docs/14-module-catalogue.md §1): the show's intro, then the player — the picker,
+// or whoever the cell's question type gave it to — answers as many of the set's questions as
+// they can before one timer runs out, to the show's music. The host reads each one and marks it; a pass costs nothing.
 // When the time is up the clock stays at 0 and the music plays on to its end: the question on
 // screen still gets its answer, and the set ends once the host has marked it, as on the show.
 // Right answers × the cell's price. A right answer rings the show's own sound over the music; a
 // wrong one or a pass is silent — the game's verdict sounds are off for the set.
 //
-// The stages: the intro clip (the host may skip it), who plays, the start screen with the full
+// The stages: the intro clip (the host may skip it), the start screen with the full
 // time and no question, and — on the host's «Далі» — the set itself, its last answer after the
 // time is up, then its list.
 //
@@ -20,6 +20,25 @@
 
 const screen = document.getElementById('screen');
 const GLYPHS = { right: '✓', wrong: '✗', pass: '—', left: '·' };
+
+/** The words on the stage, in the game's language. */
+const TEXT = {
+  uk: {
+    title: 'Самий Умний',
+    count: (total) => `Питань: ${total}`,
+    result: (name, right, total, points) => `${name}: ${right} з ${total} · +${points}`,
+  },
+  ru: {
+    title: 'Самый Умный',
+    count: (total) => `Вопросов: ${total}`,
+    result: (name, right, total, points) => `${name}: ${right} из ${total} · +${points}`,
+  },
+  en: {
+    title: 'The Smartest',
+    count: (total) => `Questions: ${total}`,
+    result: (name, right, total, points) => `${name}: ${right} of ${total} · +${points}`,
+  },
+};
 
 /** A small builder: an element, its class, its text, its children. */
 function element(tag, { className, text } = {}, ...children) {
@@ -41,14 +60,14 @@ function timerLine(game, fullSeconds, timeUp) {
 
 svoyak.ready().then((game) => {
   const questions = game.content?.questions ?? [];
-  const settings = { seconds: 60, who: 'picker', ...game.settings };
-  const handsOver = settings.who === 'picker-hands';
+  const settings = { seconds: 60, ...game.settings };
+  const text = TEXT[game.language] ?? TEXT.en;
 
   // The brain's state: where the set stands. Saved with every change, so a reload resumes.
   const resumed = game.saved !== undefined;
   let state = game.saved ?? {
     stage: 'video',
-    player: handsOver ? null : game.picker,
+    player: game.picker,
     index: 0,
     marks: [],
   };
@@ -64,7 +83,6 @@ svoyak.ready().then((game) => {
     const shared = {
       stage: state.stage,
       playerName: nameOf(state.player),
-      pickerName: nameOf(game.picker),
       index: state.index,
       total: questions.length,
       text: answering() ? current?.text : undefined,
@@ -90,7 +108,6 @@ svoyak.ready().then((game) => {
   function stageControls() {
     const seat = String(state.player);
     if (state.stage === 'video') return { host: ['next'] };
-    if (state.stage === 'choosing') return { seats: { [game.picker]: ['choose'] } };
     if (state.stage === 'ready') return { answering: state.player, host: ['next'] };
     if (answering()) {
       return {
@@ -144,11 +161,11 @@ svoyak.ready().then((game) => {
     game.finish({ scores, summary: `${nameOf(state.player)}: ${right} / ${questions.length}` });
   }
 
-  /** The intro is over — played out or skipped: who plays, then the start screen. */
+  /** The intro is over — played out or skipped: the start screen. */
   function afterVideo() {
     if (state.stage !== 'video') return;
     game.media.stop();
-    state = { ...state, stage: handsOver ? 'choosing' : 'ready' };
+    state = { ...state, stage: 'ready' };
     commit();
   }
 
@@ -162,11 +179,6 @@ svoyak.ready().then((game) => {
 
   /** What each of the game's controls does, at the stage it is on for. */
   const onControl = {
-    choose: (from, value) => {
-      if (state.stage !== 'choosing' || from.seat !== game.picker) return;
-      state = { ...state, player: Number(value), stage: 'ready' };
-      commit();
-    },
     // The host's «Далі»: skips the intro, or starts the set.
     next: () => {
       if (state.stage === 'video') afterVideo();
@@ -184,21 +196,15 @@ svoyak.ready().then((game) => {
   };
 
   function drawVideo() {
-    return [element('div', { className: 'title', text: 'Самий Умний' })];
-  }
-
-  function drawChoosing(view) {
-    return [
-      element('div', { className: 'question', text: `${view.pickerName} вибирає, хто гратиме` }),
-    ];
+    return [element('div', { className: 'title', text: text.title })];
   }
 
   function drawReady(view) {
     return [
-      element('div', { className: 'title', text: 'Самий Умний' }),
+      element('div', { className: 'title', text: text.title }),
       timerLine(game, settings.seconds),
       element('div', { className: 'question', text: view.playerName }),
-      element('div', { className: 'note', text: `${view.total} питань` }),
+      element('div', { className: 'note', text: text.count(view.total) }),
     ];
   }
 
@@ -217,7 +223,7 @@ svoyak.ready().then((game) => {
     return [
       element('div', {
         className: 'question',
-        text: `${view.playerName}: ${view.right} з ${view.total} · +${view.points}`,
+        text: text.result(view.playerName, view.right, view.total, view.points),
       }),
       element('ul', { className: 'list' }, ...items),
     ];
@@ -225,7 +231,6 @@ svoyak.ready().then((game) => {
 
   const STAGES = {
     video: drawVideo,
-    choosing: drawChoosing,
     ready: drawReady,
     playing: drawPlaying,
     last: drawPlaying,
