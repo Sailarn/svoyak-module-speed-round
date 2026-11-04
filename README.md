@@ -12,9 +12,11 @@ is silent — the game's own verdict sounds are off for the set.
   1. the intro clip (`assets/intro.mp4`), no controls — the host's «Далі» skips it;
   2. with "picker hands it over", the picker chooses who plays;
   3. the start screen: who plays and the full time on the timer, no question yet;
-  4. on the host's «Далі», the timer runs, the show's music (`assets/music.mp3`) loops under
-     the set, and the questions come: "3 / 10" and the question;
-  5. at the end, the whole list marked ✓ ✗ — and the points.
+  4. on the host's «Далі», the timer runs, the show's music (`assets/music.mp3`) plays under
+     the set, once, and the questions come: "3 / 10" and the question;
+  5. when the time is up the timer stays at 0 and the music plays on to its end: the question
+     on screen still gets its answer, and the set ends once the host marks it;
+  6. at the end, the whole list marked ✓ ✗ — and the points.
 - **The game's controls:** the player's answer field and «Пас»; the host's «Правильно» /
   «Неправильно» with the answer to go by, and «Далі».
 

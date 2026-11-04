@@ -1,11 +1,14 @@
 // Самий Умний (docs/14-module-catalogue.md §1): the show's intro, then the picker — or whoever
 // the picker hands it to — answers as many of the set's questions as they can before one timer
 // runs out, to the show's music. The host reads each one and marks it; a pass costs nothing.
+// When the time is up the clock stays at 0 and the music plays on to its end: the question on
+// screen still gets its answer, and the set ends once the host has marked it, as on the show.
 // Right answers × the cell's price. A right answer rings the show's own sound over the music; a
 // wrong one or a pass is silent — the game's verdict sounds are off for the set.
 //
 // The stages: the intro clip (the host may skip it), who plays, the start screen with the full
-// time and no question, and — on the host's «Далі» — the set itself, then its list.
+// time and no question, and — on the host's «Далі» — the set itself, its last answer after the
+// time is up, then its list.
 //
 // The module paints the stage only: the question, the set's timer, the list at the end — the
 // same on every screen. The answer field, «Пас», the host's ✓ / ✗ and «Далі», and the answer
@@ -28,10 +31,11 @@ function element(tag, { className, text } = {}, ...children) {
 }
 
 /** The time left on the set, drawn from the game's own clock — the whole of it until the
- *  set starts. */
-function timerLine(game, fullSeconds) {
+ *  set starts, and 0 once it is up. */
+function timerLine(game, fullSeconds, timeUp) {
   const timer = game.timer.get('set');
-  const seconds = timer ? Math.ceil(timer.remainingMs / 1000) : fullSeconds;
+  const left = timer ? Math.ceil(timer.remainingMs / 1000) : fullSeconds;
+  const seconds = timeUp ? 0 : left;
   return element('div', { className: 'sv-timer timer', text: `${seconds}` });
 }
 
@@ -51,6 +55,8 @@ svoyak.ready().then((game) => {
 
   const nameOf = (seat) => game.players.find((player) => player.seat === seat)?.name ?? '';
   const rightCount = () => state.marks.filter((mark) => mark === 'right').length;
+  /** Whether a question is up for an answer: during the set, and its last one after the time. */
+  const answering = () => state.stage === 'playing' || state.stage === 'last';
 
   /** What each screen may see right now — the answer only on the host's. */
   function views() {
@@ -61,7 +67,7 @@ svoyak.ready().then((game) => {
       pickerName: nameOf(game.picker),
       index: state.index,
       total: questions.length,
-      text: state.stage === 'playing' ? current?.text : undefined,
+      text: answering() ? current?.text : undefined,
     };
     if (state.stage === 'done') {
       shared.list = questions.map((question, index) => ({
@@ -86,7 +92,7 @@ svoyak.ready().then((game) => {
     if (state.stage === 'video') return { host: ['next'] };
     if (state.stage === 'choosing') return { seats: { [game.picker]: ['choose'] } };
     if (state.stage === 'ready') return { answering: state.player, host: ['next'] };
-    if (state.stage === 'playing') {
+    if (answering()) {
       return {
         answering: state.player,
         hostAnswer: questions[state.index]?.answer ?? null,
@@ -106,9 +112,17 @@ svoyak.ready().then((game) => {
   }
 
   function next(mark) {
+    const wasLast = state.stage === 'last';
     state = { ...state, marks: [...state.marks, mark], index: state.index + 1 };
-    if (state.index >= questions.length) end();
+    if (wasLast || state.index >= questions.length) end();
     else commit();
+  }
+
+  /** The time is up: the clock stays at 0, the music plays on, and the question on screen
+   *  waits for its answer and the host's mark. */
+  function timeUp() {
+    state = { ...state, stage: 'last' };
+    commit();
   }
 
   function end() {
@@ -141,7 +155,8 @@ svoyak.ready().then((game) => {
   function startSet() {
     state = { ...state, stage: 'playing' };
     game.timer.start('set', settings.seconds * 1000);
-    game.media.play('music', { loop: true });
+    // Once through, never looped: past the time it plays on under the last answer.
+    game.media.play('music');
     commit();
   }
 
@@ -158,12 +173,12 @@ svoyak.ready().then((game) => {
       else if (state.stage === 'ready') startSet();
     },
     right: () => {
-      if (state.stage !== 'playing') return;
+      if (!answering()) return;
       game.media.cue?.('right'); // an older game has no cue: the set goes on, silent
       next('right');
     },
-    wrong: () => state.stage === 'playing' && next('wrong'),
-    pass: (from) => state.stage === 'playing' && from.seat === state.player && next('pass'),
+    wrong: () => answering() && next('wrong'),
+    pass: (from) => answering() && from.seat === state.player && next('pass'),
     // What the player typed shows in the host's panel by the game itself; the host judges it.
     answer: () => {},
   };
@@ -189,7 +204,7 @@ svoyak.ready().then((game) => {
 
   function drawPlaying(view) {
     return [
-      timerLine(game, settings.seconds),
+      timerLine(game, settings.seconds, view.stage === 'last'),
       element('div', { className: 'note', text: `${view.index + 1} / ${view.total}` }),
       element('div', { className: 'question', text: view.text ?? '' }),
     ];
@@ -213,19 +228,24 @@ svoyak.ready().then((game) => {
     choosing: drawChoosing,
     ready: drawReady,
     playing: drawPlaying,
+    last: drawPlaying,
     done: drawDone,
   };
+
+  /** The stage this screen last drew, for the timer between views. */
+  let shownStage = null;
 
   /** One screen, drawn from its view. */
   function draw(view) {
     if (!view) return;
+    shownStage = view.stage;
     screen.replaceChildren(...STAGES[view.stage](view).filter(Boolean));
   }
 
   if (game.me.brain) {
     game.onControl((from, control, value) => onControl[control]?.(from, value));
     game.onTimer((name) => {
-      if (name === 'set' && state.stage === 'playing') end();
+      if (name === 'set' && state.stage === 'playing') timeUp();
     });
     game.onEndRequested(() => {
       if (state.stage !== 'done') end();
@@ -241,6 +261,6 @@ svoyak.ready().then((game) => {
   // Redraws the timer between views, from the game's clock.
   setInterval(() => {
     const line = screen.querySelector('.timer');
-    if (line) line.replaceWith(timerLine(game, settings.seconds));
+    if (line) line.replaceWith(timerLine(game, settings.seconds, shownStage === 'last'));
   }, 250);
 });
